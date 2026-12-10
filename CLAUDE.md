@@ -17,12 +17,14 @@ security research, or a stated lawful purpose). Ask if that is unclear.
 
 ## Fastest restore: saved environment
 
-A personal cloud environment named `rea-reverse-engineering-net` holds the whole
+A personal cloud environment named `rea-reverse-engineering-full` holds the complete
 setup script (section "Setup script"). Start the session on it. Its network allows:
 github.com, objects.githubusercontent.com, release-assets.githubusercontent.com,
-codeload.github.com, www.7-zip.org, downloads.openwrt.org, plus package registries.
-The older environment `rea-reverse-engineering` has NO allowed hosts and fails at
-startup; delete it. If environments are lost, recreate one with these hosts
+codeload.github.com, www.7-zip.org, downloads.openwrt.org, nodejs.org, api.nuget.org,
+www.nuget.org, globalcdn.nuget.org, dotnetcli.azureedge.net, builds.dotnet.microsoft.com,
+plus package registries. Older environments `rea-reverse-engineering` (no allowed
+hosts, fails at startup) and `rea-reverse-engineering-net` (verified working, but has
+no Node 24 or extra tools) can be deleted. If environments are lost, recreate one with these hosts
 (create_environment) and paste the setup script below.
 
 ## Layout (all under /home/user)
@@ -70,6 +72,27 @@ startup; delete it. If environments are lost, recreate one with these hosts
    `node scripts/rea.mjs doctor --provider ghidra --provider jadx` (expect `healthy: true`).
    Hopper, IDA and Kuna are not installed (Hopper is macOS; IDA/Kuna are proprietary/caller-supplied).
 
+## Extra tools added later (all installed and doctor-checked in the first session)
+
+- Node 24.22.1 at `rea-tools/node24` (needed by REA's SQLite inspection; Node 22 lacks it). The MCP
+  command points at this node. Put `rea-tools/node24/bin` first on PATH before `npm ci` and `rea setup`.
+- apt: `apktool adb tshark sigrok-cli yara ltrace wabt dotnet-sdk-8.0 gdb binutils`.
+- Rizin 0.9.1 static build at `rea-tools/rizin/bin/rizin` (not in Ubuntu apt).
+- mitmproxy 12.3 via `uv tool install mitmproxy==12.3.0` (`/root/.local/bin/mitmdump`).
+- ilspycmd 8.2.0.7535 via `dotnet tool install -g`; needs `DOTNET_ROLL_FORWARD=Major` on .NET 8,
+  so `rea-tools/ilspycmd` is a wrapper script and `REA_ILSPY_CMD_PATH` points at it.
+- pwntools 4.15.0 + pyelftools 0.33 + unicorn 2.1.2 in `rea-tools/pwntools-venv`; pwndbg commit
+  55596aa6 in `rea-tools/pwndbg` (`uv sync`).
+- Kuna built from source at tag v1.1000 (`make all` in `rea-tools/kuna-src`). It reports version
+  0.1.0, so REA warns its project layout is unverified; GitHub release assets were not reachable.
+  Needs `REA_KUNA_COMMAND` and `KUNA_SPECS=.../kuna-src/specs`.
+- All of these are `REA_*` variables in the `rea` entry of ~/.claude.json (same mechanism as step 8).
+  `REA_ILSPY_CMD_PATH` and `REA_WABT_BIN_DIRECTORY` go through `rea config --set`.
+- Not installable here: Hopper (macOS), IDA (proprietary), native macOS/Windows providers.
+  Expected `doctor` failures: `hopper`, `ida-registration`.
+- Before running the `rea` CLI by hand, `export JAVA_HOME=/home/user/rea-tools/jdk25`; the shell's
+  system JAVA_HOME is JDK 21 and makes `ghidra-java` fail (the MCP registration already sets it).
+
 ## Gotchas learned
 
 - Do not run `npx rea-agents` inside the checkout; use `node /home/user/morluto/rea/scripts/rea.mjs` or the linked `rea`.
@@ -93,10 +116,12 @@ startup; delete it. If environments are lost, recreate one with these hosts
 
 ## Setup script
 
-The full script is stored on the `rea-reverse-engineering-net` environment
-(Settings, Environments). It repeats steps 1 to 8 above, idempotently. STATUS: its
-first end-to-end run was started in session `session_01PyiNNC2j7tpsfF1FioCgGM`;
-UNVERIFIED until that session's report says every check passed.
+The full script is stored on the `rea-reverse-engineering-full` environment
+(Settings, Environments). It repeats steps 1 to 8 plus the extra tools, idempotently.
+STATUS: the earlier `-net` script (steps 1 to 8 only) ran end to end in a fresh session and
+passed: doctor ok, binwalk/unblob ok, MCP registration ok, OpenWrt firmware test ok (3 regions,
+about 1048 files extracted). The `-full` script is being verified in
+`session_01PyiNNDDvrRPoGA2oQCRH8c`; treat it as UNVERIFIED until a report says it passed.
 
 ## Working rules for Claude
 
